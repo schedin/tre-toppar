@@ -57,6 +57,14 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 .c.bk::after{content:"";position:absolute;inset:22%;border-radius:50%;border:2px solid rgba(233,255,248,.55)}
 .c.ok{cursor:pointer}
 .c.ok:hover{transform:translateY(-4px)}
+#shufB .ico{display:inline-block}
+#shufB:not(:disabled){border-color:var(--aur);color:var(--aur)}
+#shufB.got{animation:got .9s ease-out}
+@keyframes got{0%{transform:scale(1)}30%{transform:scale(1.18);box-shadow:0 0 0 4px var(--aur),0 0 30px var(--aur)}100%{transform:scale(1)}}
+#shufN{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:rgba(255,255,255,.12);font-size:13px;margin-left:2px}
+#shufB:not(:disabled) #shufN{background:var(--aur);color:#06261d}
+#board.mix{pointer-events:none}
+.lb li .sh{color:var(--mute);font-size:13px}
 .c.hint{box-shadow:0 0 0 3px var(--aur),0 0 22px var(--aur)}
 .c.no{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -133,6 +141,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <nav class="bar" aria-label="Drag">
 <button class="btn" id="undo">Ångra</button>
 <button class="btn" id="hintB">Tips</button>
+<button class="btn" id="shufB" title="Blanda om korten i topparna"><span class="ico" aria-hidden="true">⤨</span> Shuffle <span id="shufN">0</span></button>
 </nav>
 <nav class="bar2" aria-label="Spel">
 <span class="modeL">Läge: <b id="modeN"></b></span>
@@ -159,7 +168,8 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <p>Rensa alla topparna. Tryck på ett uppvänt kort som är exakt ett steg högre eller lägre än kortet i slänghögen. Färg spelar ingen roll, och kung och ess hänger ihop.</p>
 <p>Ett kort vänds upp när båda korten som ligger över det är borta. Fastnar du drar du ett nytt kort från leken.</p>
 <p>Varje kort i en svit ger fler poäng än det förra (1, 2, 3 …). När du drar från leken börjar sviten om. Varje rensad topp ger 15 bonuspoäng, och hela bordet ger 30 till.</p>
-<p>Tangenter: mellanslag drar ett kort, Z ångrar, T visar tips.</p>
+<p>Shuffle: en svit på 7 kort (10 med fyra toppar) ger en shuffle, och sedan en till vid dubbla längden. Du kan spara högst 2. En shuffle blandar om korten som ligger kvar i topparna. Sviten börjar om och det går inte att ångra bakåt förbi den.</p>
+<p>Tangenter: mellanslag drar ett kort, Z ångrar, T visar tips, S blandar.</p>
 </details>
 </main>
 
@@ -178,12 +188,13 @@ function geo(n){
   document.documentElement.style.setProperty('--cols',3*P);
 }
 // Lägesnyckel: klassisk, oppna, fyra, fyra-oppna (äldre nycklar behålls för topplistan)
+const SHUF_MAX=2,shufT=()=>P==4?10:7;
 const peaks=m=>m&&m.startsWith('fyra')?4:3;
 const isOpen=m=>!!m&&m.endsWith('oppna');
 const key=(p,o)=>p==4?(o?'fyra-oppna':'fyra'):(o?'oppna':'klassisk');
 const label=m=>(peaks(m)==4?'Fyra':'Tre')+' toppar · '+(isOpen(m)?'öppna':'dolda')+' kort';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S,hint=false,mode='klassisk';
+let S,hint=false,mixing=false,mode='klassisk';
 try{const m=localStorage.getItem('tretoppar-lage');if(['oppna','fyra','fyra-oppna'].includes(m))mode=m}catch(e){}
 
 // Ljud, syntetiserat med Web Audio
@@ -215,6 +226,9 @@ const sfx={
   fan(){if(!on)return;const a=ac();if(!a)return;
     [[523,0,.13],[659,.14,.13],[784,.28,.13],[1047,.42,.32],[784,.78,.12],[1047,.92,1.1]].forEach(([f,t,d])=>{tone(f,t,d,'sawtooth',.09);tone(f,t,d,'triangle',.12)});
     [523,659,784].forEach(f=>tone(f,.92,1.1,'triangle',.07))},
+  got(){if(!on)return;[660,880,1320].forEach((f,i)=>tone(f,i*.06,.25,'triangle',.12))},
+  riffle(){if(!on)return;for(let i=0;i<14;i++)noise(i*.035,.05,4000,1500,.18)},
+  land(){if(!on)return;for(let i=0;i<10;i++)noise(.02+i*.03,.04,2500,900,.12);tone(392,.35,.25,'sine',.1);tone(587,.42,.3,'sine',.1)},
   pop(){if(!on)return;noise(0,.35,1800,300,.18);tone(160,0,.2,'sine',.15,60)}
 };
 for(const k in sfx){const f=sfx[k];sfx[k]=(...a)=>{try{f(...a)}catch(e){}}}
@@ -250,7 +264,7 @@ function deal(){
   const d=[...Array(52).keys()];
   for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
   geo(peaks(mode));const N=cov.length;
-  S={tab:d.slice(0,N),waste:[d[N]],stock:d.slice(N+1),score:0,streak:0,best:0,hist:[],done:false,mode};
+  S={tab:d.slice(0,N),waste:[d[N]],stock:d.slice(N+1),score:0,streak:0,best:0,hist:[],done:false,mode,shuf:0,shufUsed:0};
 }
 const open=i=>S.tab[i]>=0&&cov[i].every(j=>S.tab[j]<0);
 const adj=(a,b)=>{const d=Math.abs(a%13-b%13);return d==1||d==12};
@@ -279,6 +293,7 @@ function render(){
   $('score').lastChild.textContent=S.score;
   $('streak').lastChild.textContent=S.streak;
   $('undo').disabled=!S.hist.length||S.done;
+  $('shufN').textContent=S.shuf|0;$('shufB').disabled=!(S.shuf>0)||S.done||mixing;$('shufB').title=`Blanda om korten i topparna. Du får en ny vid varje svit på ${shufT()} kort (högst ${SHUF_MAX}).`;
   try{localStorage.setItem('tretoppar-spel',JSON.stringify(S))}catch(e){}
 }
 function loadSaved(){try{return JSON.parse(localStorage.getItem('tretoppar-spel'))}catch(e){return null}}
@@ -295,11 +310,14 @@ function play(i,el){
   if(!playable(i)){el.classList.remove('no');void el.offsetWidth;el.classList.add('no');sfx.no();return}
   const r=el.getBoundingClientRect();save();
   S.waste.push(S.tab[i]);S.tab[i]=-1;S.streak++;S.score+=S.streak;S.best=Math.max(S.best,S.streak);
-  let msg=S.streak>=5?`Svit ${S.streak}!`:'';
+  let msg=S.streak>=5?`Svit ${S.streak}!`:'',got=false;
+  if(S.streak%shufT()==0&&(S.shuf|0)<SHUF_MAX){S.shuf=(S.shuf|0)+1;got=true;msg='+1 shuffle!'}
   sfx.pick(S.streak);
   if(i<P){S.score+=15;msg='Topp! +15';setTimeout(sfx.peak,90);fireworks(0,{x:r.left+r.width/2,y:r.top+r.height/2})}
   if(S.tab.every(c=>c<0)){S.score+=30;msg=''}
-  hint=false;render();fly(r);if(msg)toast(msg);check();
+  hint=false;render();fly(r);if(msg)toast(msg);
+  if(got){const b=$('shufB');b.classList.remove('got');void b.offsetWidth;b.classList.add('got');sfx.got()}
+  check();
 }
 function draw(){
   if(S.done)return;
@@ -334,7 +352,7 @@ async function loadTop(){
     all=all.filter(r=>(r.data.mode||'klassisk')==S.mode);
     all.sort((a,b)=>b.data.score-a.data.score||b.data.streak-a.data.streak||a.createdAt.localeCompare(b.createdAt));
     const top=all.slice(0,10);
-    $('topL').innerHTML=top.map(r=>`<li${r.id==myId?' class="me"':''}><span class="n">${esc(r.data.name)}</span>${r.data.won?'<span class="w" title="Vann given">★</span>':''}<b>${r.data.score|0}</b></li>`).join('');
+    $('topL').innerHTML=top.map(r=>`<li${r.id==myId?' class="me"':''}><span class="n">${esc(r.data.name)}</span>${r.data.shuffles?`<span class="sh" title="Använde ${r.data.shuffles|0} shuffle">⤨${r.data.shuffles>1?r.data.shuffles|0:''}</span>`:''}${r.data.won?'<span class="w" title="Vann given">★</span>':''}<b>${r.data.score|0}</b></li>`).join('');
     $('topM').textContent=top.length?'':'Inga resultat än. Bli först!';
   }catch(e){$('topM').textContent='Kunde inte ladda topplistan ('+e+').'}
 }
@@ -349,7 +367,7 @@ $('sub').onsubmit=async e=>{
   try{localStorage.setItem('tretoppar-namn',name)}catch(e){}
   $('subB').disabled=true;$('subM').textContent='Sparar…';
   try{
-    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','Idempotency-Key':(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))},body:JSON.stringify({name,score:S.score,streak:S.best,won:S.tab.every(c=>c<0),mode:S.mode})});
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','Idempotency-Key':(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))},body:JSON.stringify({name,score:S.score,streak:S.best,won:S.tab.every(c=>c<0),mode:S.mode,shuffles:S.shufUsed|0})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw `${r.status} ${j.code||''}`.trim();
     myId=j.record.id;$('sub').hidden=true;setAgain(false);$('subM').textContent='Sparat i topplistan!';loadTop();
@@ -366,6 +384,38 @@ function startNew(m){
   newGame();size();showMode();if(ch)loadTop();
 }
 $('ng').addEventListener('close',()=>{if($('ng').returnValue=='ok'){const q=n=>$('ng').querySelector(`input[name=${n}]:checked`).value;startNew(key(+q('p'),q('o')=='1'))}});
+async function shuffle(){
+  if(S.done||mixing||!(S.shuf>0))return;
+  mixing=true;hint=false;
+  const B=$('board'),br=B.getBoundingClientRect(),cx=br.width/2,cy=br.height*.42;
+  const els=[...B.children];B.classList.add('mix');$('shufB').disabled=true;
+  const anim=!reduce&&els[0]?.animate;
+  if(anim){
+    sfx.riffle();
+    // 1. Korten virvlar ihop till mitten
+    await Promise.all(els.map((e,k)=>{
+      const dx=cx-(e.offsetLeft+e.offsetWidth/2),dy=cy-(e.offsetTop+e.offsetHeight/2),rot=(k%2?1:-1)*(180+Math.random()*180);
+      return e.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.85)`}],{duration:420,delay:k*12,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'}).finished}));
+    // 2. Högen snurrar och pulserar
+    await Promise.all(els.map((e,k)=>e.animate([{filter:'brightness(1)'},{filter:'brightness(1.8) drop-shadow(0 0 14px #43e8b0)'},{filter:'brightness(1)'}],{duration:320,composite:'add'}).finished.catch(()=>{})));
+  }
+  // Själva blandningen: korten byter plats, varje plats behåller om den är dold eller fri
+  const idx=S.tab.map((c,i)=>c>=0?i:-1).filter(i=>i>=0),vals=idx.map(i=>S.tab[i]);
+  for(let i=vals.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[vals[i],vals[j]]=[vals[j],vals[i]]}
+  idx.forEach((i,k)=>S.tab[i]=vals[k]);
+  S.shuf--;S.shufUsed=(S.shufUsed|0)+1;S.streak=0;S.hist=[];
+  render();
+  if(anim){
+    sfx.land();
+    // 3. Korten flyger ut till sina nya platser
+    const nels=[...B.children];
+    await Promise.all(nels.map((e,k)=>{
+      const dx=cx-(e.offsetLeft+e.offsetWidth/2),dy=cy-(e.offsetTop+e.offsetHeight/2),rot=(k%2?-1:1)*(90+Math.random()*120);
+      return e.animate([{transform:`translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.85)`},{transform:'none'}],{duration:520,delay:k*18,easing:'cubic-bezier(.2,.9,.25,1.15)',fill:'backwards'}).finished}));
+  }
+  B.classList.remove('mix');mixing=false;toast('Blandat!');render();check();
+}
+$('shufB').addEventListener('click',shuffle);
 function newGame(){deal();hint=false;$('end').classList.remove('on');render()}
 
 function size(){
@@ -389,6 +439,7 @@ addEventListener('keydown',e=>{
   if(e.key==' '){e.preventDefault();draw()}
   else if(e.key=='z'||e.key=='Z')undo();
   else if(e.key=='t'||e.key=='T'){hint=!hint;render()}
+  else if(e.key=='s'||e.key=='S')shuffle();
 });
 
 const h=window.claude?.hot;
