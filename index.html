@@ -82,7 +82,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <div><div id="waste"></div><div class="lbl">Slänghögen</div></div>
 </div>
 <div id="toast"></div>
-<div id="end"><div><h2 id="endT"></h2><p id="endP"></p><form id="sub"><input id="nm" maxlength="20" placeholder="Ditt namn" aria-label="Ditt namn till topplistan" autocomplete="nickname"><button class="btn" id="subB">Spara i topplistan</button></form><p id="subM" aria-live="polite"></p><button class="btn main" id="again">Ny giv</button></div></div>
+<div id="end"><div><h2 id="endT"></h2><p id="endP"></p><form id="sub"><input id="nm" maxlength="20" placeholder="Ditt namn" aria-label="Ditt namn till topplistan" autocomplete="nickname"><button class="btn main" id="subB">Spara i topplistan</button></form><p id="subM" aria-live="polite"></p><button class="btn main" id="again">Ny giv</button></div></div>
 </section>
 
 <style>
@@ -98,7 +98,10 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 #sub{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}
 #sub[hidden]{display:none}
 #nm{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:var(--ink);font:inherit;width:11em}
-#subM{min-height:1.5em;font-size:14px}
+#subM{min-height:1.5em;font-size:14px;margin:0 0 10px}
+#end.sv #again{margin-top:22px}
+#sub{padding:12px;border-radius:30px;background:rgba(255,92,154,.12);border:1px solid rgba(255,92,154,.35)}
+#subB{font-size:17px;padding:0 22px}
 .lb{position:relative;max-width:420px;margin:26px auto 0;padding:0 16px}
 .lb h2{text-align:center;font-size:22px;margin:0 0 8px}
 .lb ol{margin:0;padding:0;list-style:none;counter-reset:n}
@@ -289,8 +292,9 @@ async function loadTop(){
     $('topM').textContent=top.length?'':'Inga resultat än. Bli först!';
   }catch(e){$('topM').textContent='Kunde inte ladda topplistan ('+e+').'}
 }
+function setAgain(sv){$('end').classList.toggle('sv',sv);$('again').classList.toggle('main',!sv)}
 function prepSub(){
-  const ok=S.score>0;$('sub').hidden=!ok;$('subM').textContent='';$('subB').disabled=false;
+  const ok=S.score>0;$('sub').hidden=!ok;setAgain(ok);$('subM').textContent='';$('subB').disabled=false;
   try{$('nm').value=localStorage.getItem('tretoppar-namn')||''}catch(e){}
 }
 $('sub').onsubmit=async e=>{
@@ -302,7 +306,7 @@ $('sub').onsubmit=async e=>{
     const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','Idempotency-Key':(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))},body:JSON.stringify({name,score:S.score,streak:S.best,won:S.tab.every(c=>c<0)})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw `${r.status} ${j.code||''}`.trim();
-    myId=j.record.id;$('sub').hidden=true;$('subM').textContent='Sparat i topplistan!';loadTop();
+    myId=j.record.id;$('sub').hidden=true;setAgain(false);$('subM').textContent='Sparat i topplistan!';loadTop();
   }catch(err){$('subB').disabled=false;$('subM').textContent='Kunde inte spara ('+(err&&err.message||err)+').'}
 };
 function newGame(){deal();hint=false;$('end').classList.remove('on');render()}
