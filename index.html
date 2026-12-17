@@ -94,10 +94,12 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 .bar{margin-top:14px}
 .bar2{position:relative;max-width:820px;margin:26px auto 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
 .modeL{color:var(--mute);font-size:14px;margin-right:4px}.modeL b{color:var(--ink)}
-#ng{border:1px solid rgba(255,255,255,.2);border-radius:20px;background:#0f1f45;color:var(--ink);padding:22px;max-width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#ng{border:1px solid rgba(255,255,255,.2);border-radius:20px;background:#0f1f45;color:var(--ink);padding:22px;max-width:min(520px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #ng::backdrop{background:rgba(4,10,26,.7);backdrop-filter:blur(3px)}
 #ng h2{margin:0 0 12px;font-size:26px}
-#ng fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+#ng fieldset{border:0;margin:0 0 14px;padding:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.two{grid-template-columns:1fr}}
 #ng legend{color:var(--mute);font-size:14px;margin-bottom:8px}
 .opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.18);cursor:pointer}
 .opt:has(input:checked){border-color:var(--aur);background:rgba(67,232,176,.12)}
@@ -139,15 +141,18 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 </nav>
 <dialog id="ng" aria-labelledby="ngT"><form method="dialog">
 <h2 id="ngT">Nytt spel</h2>
-<fieldset><legend>Välj spelläge</legend>
-<label class="opt"><input type="radio" name="m" value="klassisk"><span><b>Klassisk</b>Korten under är dolda tills de blir fria.</span></label>
-<label class="opt"><input type="radio" name="m" value="fyra"><span><b>Fyra toppar</b>37 kort i fyra toppar och bara 14 kort i leken. Svårare!</span></label>
-<label class="opt"><input type="radio" name="m" value="oppna"><span><b>Öppna kort</b>Alla kort på bordet syns. Leken är fortfarande dold.</span></label>
-</fieldset>
+<fieldset><legend>Antal toppar</legend><div class="two">
+<label class="opt"><input type="radio" name="p" value="3"><span><b>Tre toppar</b>28 kort på bordet, 23 i leken.</span></label>
+<label class="opt"><input type="radio" name="p" value="4"><span><b>Fyra toppar</b>37 kort på bordet, bara 14 i leken. Svårare!</span></label>
+</div></fieldset>
+<fieldset><legend>Korten på bordet</legend><div class="two">
+<label class="opt"><input type="radio" name="o" value="0"><span><b>Dolda</b>Vänds upp när de blir fria.</span></label>
+<label class="opt"><input type="radio" name="o" value="1"><span><b>Öppna</b>Alla syns. Leken är fortfarande dold.</span></label>
+</div></fieldset>
 <p id="ngW"></p>
 <div class="ngB"><button class="btn" value="cancel" id="ngC">Avbryt</button><button class="btn main" value="ok" id="ngS">Starta</button></div>
 </form></dialog>
-<section class="lb" aria-labelledby="topH"><h2 id="topH">Topplista · <span id="topMode"></span></h2><ol id="topL"></ol><p class="m" id="topM">Laddar…</p></section>
+<section class="lb" aria-labelledby="topH"><h2 id="topH">Topplista</h2><p class="m" id="topMode" style="margin:-4px 0 8px"></p><ol id="topL"></ol><p class="m" id="topM">Laddar…</p></section>
 <canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100"></canvas>
 <div class="rec" id="rec"></div>
 <details class="info"><summary>Så spelar du</summary>
@@ -172,11 +177,14 @@ function geo(n){
   for(let i=0;i<=3*P;i++){cov.push([]);pos.push([i,3])}
   document.documentElement.style.setProperty('--cols',3*P);
 }
-const peaks=m=>m=='fyra'?4:3;
+// Lägesnyckel: klassisk, oppna, fyra, fyra-oppna (äldre nycklar behålls för topplistan)
+const peaks=m=>m&&m.startsWith('fyra')?4:3;
+const isOpen=m=>!!m&&m.endsWith('oppna');
+const key=(p,o)=>p==4?(o?'fyra-oppna':'fyra'):(o?'oppna':'klassisk');
+const label=m=>(peaks(m)==4?'Fyra':'Tre')+' toppar · '+(isOpen(m)?'öppna':'dolda')+' kort';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S,hint=false,mode='klassisk';
-try{const m=localStorage.getItem('tretoppar-lage');if(m=='oppna'||m=='fyra')mode=m}catch(e){}
-const MODES={klassisk:'Klassisk',oppna:'Öppna kort',fyra:'Fyra toppar'};
+try{const m=localStorage.getItem('tretoppar-lage');if(['oppna','fyra','fyra-oppna'].includes(m))mode=m}catch(e){}
 
 // Ljud, syntetiserat med Web Audio
 let AC,M,on=true;
@@ -260,7 +268,7 @@ function render(){
     if(c<0)return'';
     const [x,y]=pos[i],st=`left:calc(${x}*var(--u));top:calc(${y}*var(--h)*.5);z-index:${y*20+i}`;
     const s=Math.floor(c/13);
-    if(!open(i))return S.mode=='oppna'?`<div class="c lock${s==1||s==2?' r':''}" style="${st}" aria-label="${R[c%13]} ${SU[s]}, täckt"><b>${R[c%13]}</b><i>${SU[s]}</i><span>${SU[s]}</span></div>`:`<div class="c bk" style="${st}"></div>`;
+    if(!open(i))return isOpen(S.mode)?`<div class="c lock${s==1||s==2?' r':''}" style="${st}" aria-label="${R[c%13]} ${SU[s]}, täckt"><b>${R[c%13]}</b><i>${SU[s]}</i><span>${SU[s]}</span></div>`:`<div class="c bk" style="${st}"></div>`;
     return`<button class="c${s==1||s==2?' r':''} ok${ms.has(i)?' hint':''}" data-i="${i}" style="${st}" aria-label="${R[c%13]} ${SU[s]}"><b>${R[c%13]}</b><i>${SU[s]}</i><span>${SU[s]}</span></button>`;
   }).join('');
   const n=S.stock.length;
@@ -321,7 +329,7 @@ const API='./.herenow/data/scores';let myId=null;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 async function loadTop(){
   try{
-    $('topMode').textContent=MODES[S.mode];let all=[],cur='';
+    $('topMode').textContent=label(S.mode);let all=[],cur='';
     for(let i=0;i<5;i++){const r=await fetch(API+'?limit=100'+(cur?'&cursor='+encodeURIComponent(cur):''));if(!r.ok)throw r.status;const j=await r.json();all.push(...j.records);cur=j.nextCursor;if(!cur)break}
     all=all.filter(r=>(r.data.mode||'klassisk')==S.mode);
     all.sort((a,b)=>b.data.score-a.data.score||b.data.streak-a.data.streak||a.createdAt.localeCompare(b.createdAt));
@@ -347,9 +355,9 @@ $('sub').onsubmit=async e=>{
     myId=j.record.id;$('sub').hidden=true;setAgain(false);$('subM').textContent='Sparat i topplistan!';loadTop();
   }catch(err){$('subB').disabled=false;$('subM').textContent='Kunde inte spara ('+(err&&err.message||err)+').'}
 };
-function showMode(){$('modeN').textContent=MODES[S.mode]}
+function showMode(){$('modeN').textContent=label(S.mode)}
 function openNew(){
-  const d=$('ng');d.querySelector(`input[value="${S.mode}"]`).checked=true;
+  const d=$('ng');d.querySelector(`input[name=p][value="${peaks(S.mode)}"]`).checked=true;d.querySelector(`input[name=o][value="${+isOpen(S.mode)}"]`).checked=true;
   $('ngW').textContent=S.hist.length&&!S.done?'Pågående giv avslutas.':'';
   if(d.showModal)d.showModal();else startNew(S.mode);
 }
@@ -357,7 +365,7 @@ function startNew(m){
   const ch=m!=S.mode;mode=m;try{localStorage.setItem('tretoppar-lage',mode)}catch(e){}
   newGame();size();showMode();if(ch)loadTop();
 }
-$('ng').addEventListener('close',()=>{if($('ng').returnValue=='ok')startNew($('ng').querySelector('input:checked').value)});
+$('ng').addEventListener('close',()=>{if($('ng').returnValue=='ok'){const q=n=>$('ng').querySelector(`input[name=${n}]:checked`).value;startNew(key(+q('p'),q('o')=='1'))}});
 function newGame(){deal();hint=false;$('end').classList.remove('on');render()}
 
 function size(){
