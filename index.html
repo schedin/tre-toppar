@@ -52,6 +52,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 .c b{position:absolute;left:8%;top:3%;font-size:calc(var(--cw)*.34);line-height:1}
 .c i{position:absolute;left:9%;top:34%;font-style:normal;font-size:calc(var(--cw)*.24);line-height:1}
 .c span{position:absolute;right:8%;bottom:4%;font-size:calc(var(--cw)*.5);line-height:1}
+.c.lock{filter:brightness(.72) saturate(.8);cursor:default}
 .c.bk{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 4px,transparent 4px 9px),linear-gradient(160deg,#1c8f78,#123a6b 60%,#3b1d5e);border:2px solid #e9fff8}
 .c.bk::after{content:"";position:absolute;inset:22%;border-radius:50%;border:2px solid rgba(233,255,248,.55)}
 .c.ok{cursor:pointer}
@@ -90,6 +91,9 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 .btn{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);font-weight:600}
 .btn:hover{background:rgba(255,255,255,.16)}
 .btn.main{background:var(--pink);border-color:var(--pink);color:#fff}
+.seg{display:flex;border-radius:22px;background:rgba(255,255,255,.06)}
+.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:22px 0 0 22px}.seg .btn:last-child{border-radius:0 22px 22px 0;margin-left:-1px}
+.seg .btn[aria-checked=true]{background:var(--aur);border-color:var(--aur);color:#06261d}
 .btn:disabled{opacity:.4;cursor:default}
 .info{position:relative;max-width:620px;margin:22px auto 0;color:var(--mute);font-size:15px}
 .info summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center}
@@ -115,11 +119,12 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 </style>
 <nav class="bar">
 <button class="btn main" id="new">Ny giv</button>
+<div class="seg" role="radiogroup" aria-label="Spelläge"><button class="btn" data-m="klassisk" role="radio">Klassisk</button><button class="btn" data-m="oppna" role="radio">Öppna kort</button></div>
 <button class="btn" id="undo">Ångra</button>
 <button class="btn" id="hintB">Tips</button>
 <button class="btn" id="snd" aria-pressed="true">Ljud på</button>
 </nav>
-<section class="lb" aria-labelledby="topH"><h2 id="topH">Topplista</h2><ol id="topL"></ol><p class="m" id="topM">Laddar…</p></section>
+<section class="lb" aria-labelledby="topH"><h2 id="topH">Topplista · <span id="topMode"></span></h2><ol id="topL"></ol><p class="m" id="topM">Laddar…</p></section>
 <canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100"></canvas>
 <div class="rec" id="rec"></div>
 <details class="info"><summary>Så spelar du</summary>
@@ -140,7 +145,9 @@ for(let k=0;k<6;k++){const o=k+Math.floor(k/2);cov.push([9+o,10+o]);pos.push([o+
 for(let j=0;j<9;j++){cov.push([18+j,19+j]);pos.push([j+.5,2])}
 for(let i=0;i<10;i++){cov.push([]);pos.push([i,3])}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S,hint=false;
+let S,hint=false,mode='klassisk';
+try{if(localStorage.getItem('tretoppar-lage')=='oppna')mode='oppna'}catch(e){}
+const MODES={klassisk:'Klassisk',oppna:'Öppna kort'};
 
 // Ljud, syntetiserat med Web Audio
 let AC,M,on=true;
@@ -205,7 +212,7 @@ function fireworks(ms,pt){
 function deal(){
   const d=[...Array(52).keys()];
   for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
-  S={tab:d.slice(0,28),waste:[d[28]],stock:d.slice(29),score:0,streak:0,best:0,hist:[],done:false};
+  S={tab:d.slice(0,28),waste:[d[28]],stock:d.slice(29),score:0,streak:0,best:0,hist:[],done:false,mode};
 }
 const open=i=>S.tab[i]>=0&&cov[i].every(j=>S.tab[j]<0);
 const adj=(a,b)=>{const d=Math.abs(a%13-b%13);return d==1||d==12};
@@ -222,8 +229,8 @@ function render(){
   $('board').innerHTML=S.tab.map((c,i)=>{
     if(c<0)return'';
     const [x,y]=pos[i],st=`left:calc(${x}*var(--u));top:calc(${y}*var(--h)*.5);z-index:${y*20+i}`;
-    if(!open(i))return`<div class="c bk" style="${st}"></div>`;
     const s=Math.floor(c/13);
+    if(!open(i))return S.mode=='oppna'?`<div class="c lock${s==1||s==2?' r':''}" style="${st}" aria-label="${R[c%13]} ${SU[s]}, täckt"><b>${R[c%13]}</b><i>${SU[s]}</i><span>${SU[s]}</span></div>`:`<div class="c bk" style="${st}"></div>`;
     return`<button class="c${s==1||s==2?' r':''} ok${ms.has(i)?' hint':''}" data-i="${i}" style="${st}" aria-label="${R[c%13]} ${SU[s]}"><b>${R[c%13]}</b><i>${SU[s]}</i><span>${SU[s]}</span></button>`;
   }).join('');
   const n=S.stock.length;
@@ -284,8 +291,9 @@ const API='./.herenow/data/scores';let myId=null;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 async function loadTop(){
   try{
-    let all=[],cur='';
+    $('topMode').textContent=MODES[S.mode];let all=[],cur='';
     for(let i=0;i<5;i++){const r=await fetch(API+'?limit=100'+(cur?'&cursor='+encodeURIComponent(cur):''));if(!r.ok)throw r.status;const j=await r.json();all.push(...j.records);cur=j.nextCursor;if(!cur)break}
+    all=all.filter(r=>(r.data.mode||'klassisk')==S.mode);
     all.sort((a,b)=>b.data.score-a.data.score||b.data.streak-a.data.streak||a.createdAt.localeCompare(b.createdAt));
     const top=all.slice(0,10);
     $('topL').innerHTML=top.map(r=>`<li${r.id==myId?' class="me"':''}><span class="n">${esc(r.data.name)}</span>${r.data.won?'<span class="w" title="Vann given">★</span>':''}<b>${r.data.score|0}</b></li>`).join('');
@@ -303,12 +311,19 @@ $('sub').onsubmit=async e=>{
   try{localStorage.setItem('tretoppar-namn',name)}catch(e){}
   $('subB').disabled=true;$('subM').textContent='Sparar…';
   try{
-    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','Idempotency-Key':(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))},body:JSON.stringify({name,score:S.score,streak:S.best,won:S.tab.every(c=>c<0)})});
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','Idempotency-Key':(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))},body:JSON.stringify({name,score:S.score,streak:S.best,won:S.tab.every(c=>c<0),mode:S.mode})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw `${r.status} ${j.code||''}`.trim();
     myId=j.record.id;$('sub').hidden=true;setAgain(false);$('subM').textContent='Sparat i topplistan!';loadTop();
   }catch(err){$('subB').disabled=false;$('subM').textContent='Kunde inte spara ('+(err&&err.message||err)+').'}
 };
+function showMode(){document.querySelectorAll('.seg .btn').forEach(b=>b.setAttribute('aria-checked',b.dataset.m==S.mode))}
+document.querySelectorAll('.seg .btn').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.m==S.mode)return;
+  if(S.hist.length&&!S.done&&!confirm('Byta spelläge? Pågående giv avslutas.'))return;
+  mode=b.dataset.m;try{localStorage.setItem('tretoppar-lage',mode)}catch(e){}
+  newGame();showMode();loadTop();
+}));
 function newGame(){deal();hint=false;$('end').classList.remove('on');render()}
 
 function size(){
@@ -336,7 +351,7 @@ addEventListener('keydown',e=>{
 
 const h=window.claude?.hot;
 h?.snapshot(()=>S);
-const start=d=>{if(!(d&&d.tab))d=loadSaved();if(d&&d.tab&&d.tab.length==28){S={...d,hist:d.hist||[]};if(S.done)deal()}else deal();size();render();showRec()};
+const start=d=>{if(!(d&&d.tab))d=loadSaved();if(d&&d.tab&&d.tab.length==28){S={...d,hist:d.hist||[]};if(!S.mode)S.mode='klassisk';mode=S.mode;if(S.done)deal()}else deal();size();render();showRec();showMode()};
 h?.ready?h.ready(start):start(h?.data);
 loadTop();
 }
