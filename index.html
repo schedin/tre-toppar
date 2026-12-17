@@ -170,6 +170,7 @@ const sfx={
     [523,659,784].forEach(f=>tone(f,.92,1.1,'triangle',.07))},
   pop(){if(!on)return;noise(0,.35,1800,300,.18);tone(160,0,.2,'sine',.15,60)}
 };
+for(const k in sfx){const f=sfx[k];sfx[k]=(...a)=>{try{f(...a)}catch(e){}}}
 function setSnd(v){on=v;try{localStorage.setItem('tretoppar-ljud',v?'på':'av')}catch(e){}const b=$('snd');b.textContent=v?'Ljud på':'Ljud av';b.setAttribute('aria-pressed',v)}
 
 // Fyrverkerier
@@ -181,7 +182,7 @@ function burst(x,y,n=70){
   sfx.pop();
 }
 function fxLoop(t){
-  const W=cv.width,H=cv.height,d=devicePixelRatio||1;
+  const W=cv.width,H=cv.height,d=Math.min(devicePixelRatio||1,2);
   if(t<fxEnd&&t>nextB){burst((.15+Math.random()*.7)*W/d,(.12+Math.random()*.4)*H/d);nextB=t+280+Math.random()*350}
   cx.globalCompositeOperation='destination-out';cx.fillStyle='rgba(0,0,0,.22)';cx.fillRect(0,0,W,H);
   cx.globalCompositeOperation='lighter';
@@ -191,7 +192,8 @@ function fxLoop(t){
   if(t<fxEnd||parts.length)requestAnimationFrame(fxLoop);else{cx.clearRect(0,0,W,H);fxOn=false}
 }
 function fireworks(ms,pt){
-  if(reduce)return;const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;
+  if(reduce){if(!ms)return;ms=Math.min(ms,2000)}
+  const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;
   const now=performance.now();fxEnd=ms?now+ms:0;nextB=now;
   if(pt)burst(pt.x,pt.y,45);
   if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}
