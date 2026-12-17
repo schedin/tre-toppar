@@ -45,7 +45,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 
 <style>
 #wrap{position:relative;max-width:820px;margin:18px auto 0}
-#board{position:relative;margin:0 auto;width:calc(var(--u)*9 + var(--cw));height:calc(var(--h)*2.5)}
+#board{position:relative;margin:0 auto;width:calc(var(--u)*var(--cols,9) + var(--cw));height:calc(var(--h)*2.5)}
 :root{--cw:60px;--u:calc(var(--cw)*1.04);--h:calc(var(--cw)*1.42)}
 .c{position:absolute;width:var(--cw);height:var(--h);border-radius:calc(var(--cw)*.12);background:var(--card);color:var(--blk);box-shadow:0 2px 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.35);border:0;padding:0;font-weight:800;transition:transform .15s,box-shadow .15s;user-select:none}
 .c.r{color:var(--red)}
@@ -141,6 +141,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <h2 id="ngT">Nytt spel</h2>
 <fieldset><legend>Välj spelläge</legend>
 <label class="opt"><input type="radio" name="m" value="klassisk"><span><b>Klassisk</b>Korten under är dolda tills de blir fria.</span></label>
+<label class="opt"><input type="radio" name="m" value="fyra"><span><b>Fyra toppar</b>37 kort i fyra toppar och bara 14 kort i leken. Svårare!</span></label>
 <label class="opt"><input type="radio" name="m" value="oppna"><span><b>Öppna kort</b>Alla kort på bordet syns. Leken är fortfarande dold.</span></label>
 </fieldset>
 <p id="ngW"></p>
@@ -150,7 +151,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100"></canvas>
 <div class="rec" id="rec"></div>
 <details class="info"><summary>Så spelar du</summary>
-<p>Rensa alla tre topparna. Tryck på ett uppvänt kort som är exakt ett steg högre eller lägre än kortet i slänghögen. Färg spelar ingen roll, och kung och ess hänger ihop.</p>
+<p>Rensa alla topparna. Tryck på ett uppvänt kort som är exakt ett steg högre eller lägre än kortet i slänghögen. Färg spelar ingen roll, och kung och ess hänger ihop.</p>
 <p>Ett kort vänds upp när båda korten som ligger över det är borta. Fastnar du drar du ett nytt kort från leken.</p>
 <p>Varje kort i en svit ger fler poäng än det förra (1, 2, 3 …). När du drar från leken börjar sviten om. Varje rensad topp ger 15 bonuspoäng, och hela bordet ger 30 till.</p>
 <p>Tangenter: mellanslag drar ett kort, Z ångrar, T visar tips.</p>
@@ -161,15 +162,21 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 {
 const R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],SU=['♠','♥','♦','♣'];
 const $=i=>document.getElementById(i);
-const cov=[],pos=[];
-for(let p=0;p<3;p++){cov.push([3+2*p,4+2*p]);pos.push([3*p+1.5,0])}
-for(let k=0;k<6;k++){const o=k+Math.floor(k/2);cov.push([9+o,10+o]);pos.push([o+1,1])}
-for(let j=0;j<9;j++){cov.push([18+j,19+j]);pos.push([j+.5,2])}
-for(let i=0;i<10;i++){cov.push([]);pos.push([i,3])}
+// Layout med P toppar: rader med P, 2P, 3P och 3P+1 kort
+let cov=[],pos=[],P=3;
+function geo(n){
+  P=n;cov=[];pos=[];
+  for(let p=0;p<P;p++){cov.push([P+2*p,P+1+2*p]);pos.push([3*p+1.5,0])}
+  for(let k=0;k<2*P;k++){const o=k+Math.floor(k/2);cov.push([3*P+o,3*P+1+o]);pos.push([o+1,1])}
+  for(let j=0;j<3*P;j++){cov.push([6*P+j,6*P+1+j]);pos.push([j+.5,2])}
+  for(let i=0;i<=3*P;i++){cov.push([]);pos.push([i,3])}
+  document.documentElement.style.setProperty('--cols',3*P);
+}
+const peaks=m=>m=='fyra'?4:3;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S,hint=false,mode='klassisk';
-try{if(localStorage.getItem('tretoppar-lage')=='oppna')mode='oppna'}catch(e){}
-const MODES={klassisk:'Klassisk',oppna:'Öppna kort'};
+try{const m=localStorage.getItem('tretoppar-lage');if(m=='oppna'||m=='fyra')mode=m}catch(e){}
+const MODES={klassisk:'Klassisk',oppna:'Öppna kort',fyra:'Fyra toppar'};
 
 // Ljud, syntetiserat med Web Audio
 let AC,M,on=true;
@@ -234,7 +241,8 @@ function fireworks(ms,pt){
 function deal(){
   const d=[...Array(52).keys()];
   for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
-  S={tab:d.slice(0,28),waste:[d[28]],stock:d.slice(29),score:0,streak:0,best:0,hist:[],done:false,mode};
+  geo(peaks(mode));const N=cov.length;
+  S={tab:d.slice(0,N),waste:[d[N]],stock:d.slice(N+1),score:0,streak:0,best:0,hist:[],done:false,mode};
 }
 const open=i=>S.tab[i]>=0&&cov[i].every(j=>S.tab[j]<0);
 const adj=(a,b)=>{const d=Math.abs(a%13-b%13);return d==1||d==12};
@@ -281,7 +289,7 @@ function play(i,el){
   S.waste.push(S.tab[i]);S.tab[i]=-1;S.streak++;S.score+=S.streak;S.best=Math.max(S.best,S.streak);
   let msg=S.streak>=5?`Svit ${S.streak}!`:'';
   sfx.pick(S.streak);
-  if(i<3){S.score+=15;msg='Topp! +15';setTimeout(sfx.peak,90);fireworks(0,{x:r.left+r.width/2,y:r.top+r.height/2})}
+  if(i<P){S.score+=15;msg='Topp! +15';setTimeout(sfx.peak,90);fireworks(0,{x:r.left+r.width/2,y:r.top+r.height/2})}
   if(S.tab.every(c=>c<0)){S.score+=30;msg=''}
   hint=false;render();fly(r);if(msg)toast(msg);check();
 }
@@ -303,7 +311,7 @@ function check(){
   try{localStorage.setItem('tretoppar',JSON.stringify(s))}catch(e){}
   showRec();
   const left=S.tab.filter(c=>c>=0).length;
-  $('endT').textContent=win?'Alla tre toppar rensade!':'Inga drag kvar';
+  $('endT').textContent=win?`Alla ${P==4?'fyra':'tre'} toppar rensade!`:'Inga drag kvar';
   $('endP').textContent=win?`${S.score} poäng, längsta svit ${S.best}.`:`${left} kort kvar på bordet, ${S.score} poäng.`;
   setTimeout(()=>$('end').classList.add('on'),win?500:300);render();
   prepSub();
@@ -347,15 +355,15 @@ function openNew(){
 }
 function startNew(m){
   const ch=m!=S.mode;mode=m;try{localStorage.setItem('tretoppar-lage',mode)}catch(e){}
-  newGame();showMode();if(ch)loadTop();
+  newGame();size();showMode();if(ch)loadTop();
 }
 $('ng').addEventListener('close',()=>{if($('ng').returnValue=='ok')startNew($('ng').querySelector('input:checked').value)});
 function newGame(){deal();hint=false;$('end').classList.remove('on');render()}
 
 function size(){
   const W=$('wrap').clientWidth;
-  const cw=Math.min(W/(9*1.04+1),82,(innerHeight*.55)/(2.5*1.42+1.4*1.42));
-  document.documentElement.style.setProperty('--cw',Math.max(cw,28)+'px');
+  const cw=Math.min(W/(3*P*1.04+1),82,(innerHeight*.55)/(2.5*1.42+1.4*1.42));
+  document.documentElement.style.setProperty('--cw',Math.max(cw,20)+'px');
 }
 new ResizeObserver(size).observe($('wrap'));addEventListener('resize',size);
 
@@ -377,7 +385,7 @@ addEventListener('keydown',e=>{
 
 const h=window.claude?.hot;
 h?.snapshot(()=>S);
-const start=d=>{if(!(d&&d.tab))d=loadSaved();if(d&&d.tab&&d.tab.length==28){S={...d,hist:d.hist||[]};if(!S.mode)S.mode='klassisk';mode=S.mode;if(S.done)deal()}else deal();size();render();showRec();showMode()};
+const start=d=>{if(!(d&&d.tab))d=loadSaved();if(d&&d.tab&&d.tab.length==peaks(d.mode)*9+1){S={...d,hist:d.hist||[]};if(!S.mode)S.mode='klassisk';mode=S.mode;geo(peaks(mode));if(S.done)deal()}else deal();size();render();showRec();showMode()};
 h?.ready?h.ready(start):start(h?.data);
 loadTop();
 }
