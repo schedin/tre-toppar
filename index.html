@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tre toppar</title>
+<meta name="claude:search" content="Tre toppar är en patiens av typen TriPeaks, där 28 kort ligger i tre bergstoppar under en norrskenshimmel. Man trycker på kort som är ett steg högre eller lägre än kortet i slänghögen och bygger långa sviter för poäng. Spelet har ångra, tips, poäng, topp-bonusar och sparad statistik. Ljudeffekter spelas för lyckade och felaktiga drag, för nya kort och för rensade toppar, och en vinst firas med fanfar och fyrverkerier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1733;--deep:#071026;--ink:#eef4ff;--mute:#9fb3d6;--aur:#43e8b0;--pink:#ff5c9a;--card:#fbfcff;--red:#d4213d;--blk:#14213a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.c:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.sky{position:relative;min-height:100svh;overflow:hidden;background:
+ radial-gradient(120% 60% at 20% 0%,rgba(67,232,176,.35),transparent 60%),
+ radial-gradient(90% 50% at 85% 5%,rgba(255,92,154,.22),transparent 60%),
+ linear-gradient(#0d1d45,var(--bg) 45%,var(--deep));padding:14px 16px 28px}
+.aur{position:absolute;inset:-10% -20% auto;height:55%;background:linear-gradient(100deg,transparent 20%,rgba(67,232,176,.28) 40%,rgba(120,255,214,.12) 55%,transparent 75%);filter:blur(30px);transform:skewY(-8deg);animation:sway 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes sway{to{transform:skewY(-3deg) translateX(8%)}}
+.mtn{position:absolute;left:0;right:0;bottom:0;width:100%;height:32%;pointer-events:none}
+.top{position:relative;max-width:820px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;letter-spacing:-.01em}
+.stats{display:flex;gap:18px}
+.stat{text-align:right}.stat small{display:block;color:var(--mute);font-size:13px}.stat b{font-size:26px;line-height:1.1}
+#streak b{color:var(--aur)}
+</style>
+<main class="sky">
+<div class="aur"></div>
+<svg class="mtn" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V80l40-30 30 18 50-50 40 36 30-20 50 40 45-44 35 26 40-30 40 34v90z" fill="#0a1530"/><path d="M0 120V96l60-24 50 20 60-30 70 34 60-26 50 18 50-14v46z" fill="#060d20"/></svg>
+
+<header class="top">
+<h1>Tre toppar</h1>
+<div class="stats">
+<div class="stat" id="streak"><small>Svit</small><b>0</b></div>
+<div class="stat" id="score"><small>Poäng</small><b>0</b></div>
+</div>
+</header>
+
+<style>
+#wrap{position:relative;max-width:820px;margin:18px auto 0}
+#board{position:relative;margin:0 auto;width:calc(var(--u)*9 + var(--cw));height:calc(var(--h)*2.5)}
+:root{--cw:60px;--u:calc(var(--cw)*1.04);--h:calc(var(--cw)*1.42)}
+.c{position:absolute;width:var(--cw);height:var(--h);border-radius:calc(var(--cw)*.12);background:var(--card);color:var(--blk);box-shadow:0 2px 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.35);border:0;padding:0;font-weight:800;transition:transform .15s,box-shadow .15s;user-select:none}
+.c.r{color:var(--red)}
+.c b{position:absolute;left:8%;top:3%;font-size:calc(var(--cw)*.34);line-height:1}
+.c i{position:absolute;left:9%;top:34%;font-style:normal;font-size:calc(var(--cw)*.24);line-height:1}
+.c span{position:absolute;right:8%;bottom:4%;font-size:calc(var(--cw)*.5);line-height:1}
+.c.bk{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 4px,transparent 4px 9px),linear-gradient(160deg,#1c8f78,#123a6b 60%,#3b1d5e);border:2px solid #e9fff8}
+.c.bk::after{content:"";position:absolute;inset:22%;border-radius:50%;border:2px solid rgba(233,255,248,.55)}
+.c.ok{cursor:pointer}
+.c.ok:hover{transform:translateY(-4px)}
+.c.hint{box-shadow:0 0 0 3px var(--aur),0 0 22px var(--aur)}
+.c.no{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#piles{display:flex;justify-content:center;align-items:center;gap:calc(var(--cw)*.6);margin-top:calc(var(--h)*.35)}
+#piles .c{position:relative}
+#stock{background:none;border:0;padding:0;position:relative;width:var(--cw);height:var(--h)}
+#stock .c{position:absolute;left:0;top:0}
+#stock.empty{border:2px dashed rgba(255,255,255,.3);border-radius:calc(var(--cw)*.12)}
+#cnt{position:absolute;right:-8px;top:-8px;z-index:60;background:var(--pink);color:#fff;font-weight:800;font-size:13px;min-width:26px;height:26px;border-radius:13px;display:grid;place-items:center;padding:0 6px}
+#waste{position:relative;width:var(--cw);height:var(--h)}
+.lbl{color:var(--mute);font-size:13px;text-align:center;margin-top:6px}
+#toast{position:absolute;left:50%;top:30%;transform:translate(-50%,0);font-weight:800;font-size:28px;color:var(--aur);text-shadow:0 2px 12px rgba(0,0,0,.6);opacity:0;pointer-events:none;z-index:80}
+#toast.on{animation:pop 1s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+#end{position:absolute;inset:-6px;z-index:90;display:none;place-items:center;background:rgba(7,16,38,.72);backdrop-filter:blur(4px);border-radius:16px;text-align:center;padding:16px}
+#end.on{display:grid}
+#end h2{margin:0 0 4px;font-size:34px;line-height:1.1}
+#end p{margin:0 0 14px;color:var(--mute)}
+</style>
+<section id="wrap">
+<div id="board" aria-label="Spelbordet"></div>
+<div id="piles">
+<div><button id="stock" aria-label="Dra ett kort från leken"><span id="cnt">0</span></button><div class="lbl">Leken</div></div>
+<div><div id="waste"></div><div class="lbl">Slänghögen</div></div>
+</div>
+<div id="toast"></div>
+<div id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn main" id="again">Ny giv</button></div></div>
+</section>
+
+<style>
+.bar{position:relative;max-width:820px;margin:22px auto 0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);font-weight:600}
+.btn:hover{background:rgba(255,255,255,.16)}
+.btn.main{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.info{position:relative;max-width:620px;margin:22px auto 0;color:var(--mute);font-size:15px}
+.info summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center}
+.info p{margin:.4em 0}
+.rec{text-align:center;font-size:14px;margin-top:6px}
+</style>
+<nav class="bar">
+<button class="btn main" id="new">Ny giv</button>
+<button class="btn" id="undo">Ångra</button>
+<button class="btn" id="hintB">Tips</button>
+<button class="btn" id="snd" aria-pressed="true">Ljud på</button>
+</nav>
+<canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100"></canvas>
+<div class="rec" id="rec"></div>
+<details class="info"><summary>Så spelar du</summary>
+<p>Rensa alla tre topparna. Tryck på ett uppvänt kort som är exakt ett steg högre eller lägre än kortet i slänghögen. Färg spelar ingen roll, och kung och ess hänger ihop.</p>
+<p>Ett kort vänds upp när båda korten som ligger över det är borta. Fastnar du drar du ett nytt kort från leken.</p>
+<p>Varje kort i en svit ger fler poäng än det förra (1, 2, 3 …). När du drar från leken börjar sviten om. Varje rensad topp ger 15 bonuspoäng, och hela bordet ger 30 till.</p>
+<p>Tangenter: mellanslag drar ett kort, Z ångrar, T visar tips.</p>
+</details>
+</main>
+
+<script>
+{
+const R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],SU=['♠','♥','♦','♣'];
+const $=i=>document.getElementById(i);
+const cov=[],pos=[];
+for(let p=0;p<3;p++){cov.push([3+2*p,4+2*p]);pos.push([3*p+1.5,0])}
+for(let k=0;k<6;k++){const o=k+Math.floor(k/2);cov.push([9+o,10+o]);pos.push([o+1,1])}
+for(let j=0;j<9;j++){cov.push([18+j,19+j]);pos.push([j+.5,2])}
+for(let i=0;i<10;i++){cov.push([]);pos.push([i,3])}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S,hint=false;
+
+// Ljud, syntetiserat med Web Audio
+let AC,M,on=true;
+try{on=localStorage.getItem('tretoppar-ljud')!=='av'}catch(e){}
+function ac(){
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();M=AC.createGain();M.gain.value=.5;M.connect(AC.destination)}
+  if(AC.state=='suspended')AC.resume();return AC;
+}
+function tone(f,t0,d,type='sine',v=.2,f2){
+  const a=ac();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(M);o.start(t);o.stop(t+d+.03);
+}
+function noise(t0,d,f1,f2,v=.25){
+  const a=ac();if(!a)return;const t=a.currentTime+t0,n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);
+  for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;
+  const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type='bandpass';fl.Q.value=1.2;
+  fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(fl).connect(g).connect(M);s.start(t);
+}
+const sfx={
+  pick(k){if(!on)return;const f=523.25*2**(Math.min(k-1,14)/12);tone(f,0,.18,'triangle',.28);tone(f*2,0,.12,'sine',.08)},
+  no(){if(!on)return;tone(220,0,.13,'square',.09);tone(185,.16,.2,'square',.09)},
+  draw(){if(!on)return;noise(0,.14,2600,700,.3);tone(880,.02,.05,'sine',.06)},
+  peak(){if(!on)return;[784,988,1175,1568].forEach((f,i)=>{tone(f,i*.07,.55,'sine',.16);tone(f*2,i*.07,.3,'sine',.03)})},
+  fan(){if(!on)return;const a=ac();if(!a)return;
+    [[523,0,.13],[659,.14,.13],[784,.28,.13],[1047,.42,.32],[784,.78,.12],[1047,.92,1.1]].forEach(([f,t,d])=>{tone(f,t,d,'sawtooth',.09);tone(f,t,d,'triangle',.12)});
+    [523,659,784].forEach(f=>tone(f,.92,1.1,'triangle',.07))},
+  pop(){if(!on)return;noise(0,.35,1800,300,.18);tone(160,0,.2,'sine',.15,60)}
+};
+function setSnd(v){on=v;try{localStorage.setItem('tretoppar-ljud',v?'på':'av')}catch(e){}const b=$('snd');b.textContent=v?'Ljud på':'Ljud av';b.setAttribute('aria-pressed',v)}
+
+// Fyrverkerier
+const cv=$('fx'),cx=cv.getContext('2d');let parts=[],fxOn=false,fxEnd=0,nextB=0;
+const COLS=['#43e8b0','#ff5c9a','#ffe27a','#ffffff','#7cc7ff'];
+function burst(x,y,n=70){
+  const col=COLS[Math.floor(Math.random()*COLS.length)],c2=COLS[Math.floor(Math.random()*COLS.length)];
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1.5+Math.random()*4.5;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:i%3?col:c2})}
+  sfx.pop();
+}
+function fxLoop(t){
+  const W=cv.width,H=cv.height,d=devicePixelRatio||1;
+  if(t<fxEnd&&t>nextB){burst((.15+Math.random()*.7)*W/d,(.12+Math.random()*.4)*H/d);nextB=t+280+Math.random()*350}
+  cx.globalCompositeOperation='destination-out';cx.fillStyle='rgba(0,0,0,.22)';cx.fillRect(0,0,W,H);
+  cx.globalCompositeOperation='lighter';
+  parts=parts.filter(p=>(p.l-=.012)>0);
+  for(const p of parts){p.vx*=.985;p.vy=p.vy*.985+.06;p.x+=p.vx;p.y+=p.vy;cx.globalAlpha=p.l;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x*d,p.y*d,2.2*d,0,7);cx.fill()}
+  cx.globalAlpha=1;
+  if(t<fxEnd||parts.length)requestAnimationFrame(fxLoop);else{cx.clearRect(0,0,W,H);fxOn=false}
+}
+function fireworks(ms,pt){
+  if(reduce)return;const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;
+  const now=performance.now();fxEnd=ms?now+ms:0;nextB=now;
+  if(pt)burst(pt.x,pt.y,45);
+  if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}
+}
+
+function deal(){
+  const d=[...Array(52).keys()];
+  for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  S={tab:d.slice(0,28),waste:[d[28]],stock:d.slice(29),score:0,streak:0,best:0,hist:[],done:false};
+}
+const open=i=>S.tab[i]>=0&&cov[i].every(j=>S.tab[j]<0);
+const adj=(a,b)=>{const d=Math.abs(a%13-b%13);return d==1||d==12};
+const top=()=>S.waste[S.waste.length-1];
+const playable=i=>open(i)&&adj(S.tab[i],top());
+const moves=()=>S.tab.map((_,i)=>i).filter(playable);
+
+function face(c,cls=''){
+  const s=Math.floor(c/13),red=s==1||s==2;
+  return `<div class="c${red?' r':''} ${cls}" aria-label="${R[c%13]} ${SU[s]}"><b>${R[c%13]}</b><i>${SU[s]}</i><span>${SU[s]}</span></div>`;
+}
+function render(){
+  const ms=new Set(hint?moves():[]);
+  $('board').innerHTML=S.tab.map((c,i)=>{
+    if(c<0)return'';
+    const [x,y]=pos[i],st=`left:calc(${x}*var(--u));top:calc(${y}*var(--h)*.5);z-index:${y*20+i}`;
+    if(!open(i))return`<div class="c bk" style="${st}"></div>`;
+    const s=Math.floor(c/13);
+    return`<button class="c${s==1||s==2?' r':''} ok${ms.has(i)?' hint':''}" data-i="${i}" style="${st}" aria-label="${R[c%13]} ${SU[s]}"><b>${R[c%13]}</b><i>${SU[s]}</i><span>${SU[s]}</span></button>`;
+  }).join('');
+  const n=S.stock.length;
+  $('stock').classList.toggle('empty',!n);
+  $('stock').innerHTML=`<span id="cnt">${n}</span>`+(n?[...Array(Math.min(n,3))].map((_,k)=>`<div class="c bk${hint&&!ms.size&&k==Math.min(n,3)-1?' hint':''}" style="transform:translate(${k*2}px,${-k*2}px)"></div>`).join(''):'');
+  $('waste').innerHTML=S.waste.length>1?face(S.waste[S.waste.length-2],'')+face(top(),''):face(top(),'');
+  [...$('waste').children].forEach((e,k,a)=>{e.style.position='absolute';e.style.left=0;e.style.top=0;if(a.length>1&&k==0)e.style.transform='rotate(-6deg)'});
+  $('score').lastChild.textContent=S.score;
+  $('streak').lastChild.textContent=S.streak;
+  $('undo').disabled=!S.hist.length||S.done;
+  try{localStorage.setItem('tretoppar-spel',JSON.stringify(S))}catch(e){}
+}
+function loadSaved(){try{return JSON.parse(localStorage.getItem('tretoppar-spel'))}catch(e){return null}}
+function fly(fromRect){
+  if(reduce||!fromRect)return;
+  const el=$('waste').lastElementChild,to=el.getBoundingClientRect();
+  el.animate([{transform:`translate(${fromRect.left-to.left}px,${fromRect.top-to.top}px)`},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'});
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
+function save(){const {hist,...rest}=S;S.hist.push(JSON.stringify(rest));if(S.hist.length>300)S.hist.shift()}
+
+function play(i,el){
+  if(S.done)return;
+  if(!playable(i)){el.classList.remove('no');void el.offsetWidth;el.classList.add('no');sfx.no();return}
+  const r=el.getBoundingClientRect();save();
+  S.waste.push(S.tab[i]);S.tab[i]=-1;S.streak++;S.score+=S.streak;S.best=Math.max(S.best,S.streak);
+  let msg=S.streak>=5?`Svit ${S.streak}!`:'';
+  sfx.pick(S.streak);
+  if(i<3){S.score+=15;msg='Topp! +15';setTimeout(sfx.peak,90);fireworks(0,{x:r.left+r.width/2,y:r.top+r.height/2})}
+  if(S.tab.every(c=>c<0)){S.score+=30;msg=''}
+  hint=false;render();fly(r);if(msg)toast(msg);check();
+}
+function draw(){
+  if(S.done)return;
+  if(!S.stock.length){sfx.no();return}
+  const r=$('stock').getBoundingClientRect();save();
+  S.waste.push(S.stock.pop());S.streak=0;hint=false;sfx.draw();render();fly(r);check();
+}
+function undo(){if(!S.hist.length||S.done)return;const h=S.hist;S={...JSON.parse(h.pop()),hist:h};hint=false;render()}
+
+function stats(){try{return JSON.parse(localStorage.getItem('tretoppar'))||{p:0,w:0,b:0}}catch(e){return{p:0,w:0,b:0}}}
+function showRec(){const s=stats();$('rec').textContent=s.p?`Spelade ${s.p} · Vunna ${s.w} · Bästa poäng ${s.b}`:''}
+function check(){
+  const win=S.tab.every(c=>c<0);
+  if(!win&&(S.stock.length||moves().length))return;
+  S.done=true;
+  const s=stats();s.p++;if(win)s.w++;s.b=Math.max(s.b,S.score);
+  try{localStorage.setItem('tretoppar',JSON.stringify(s))}catch(e){}
+  showRec();
+  const left=S.tab.filter(c=>c>=0).length;
+  $('endT').textContent=win?'Alla tre toppar rensade!':'Inga drag kvar';
+  $('endP').textContent=win?`${S.score} poäng, längsta svit ${S.best}.`:`${left} kort kvar på bordet, ${S.score} poäng.`;
+  setTimeout(()=>$('end').classList.add('on'),win?500:300);render();
+  if(win){setTimeout(sfx.fan,350);setTimeout(()=>fireworks(5000),600)}
+}
+function newGame(){deal();hint=false;$('end').classList.remove('on');render()}
+
+function size(){
+  const W=$('wrap').clientWidth;
+  const cw=Math.min(W/(9*1.04+1),82,(innerHeight*.55)/(2.5*1.42+1.4*1.42));
+  document.documentElement.style.setProperty('--cw',Math.max(cw,28)+'px');
+}
+new ResizeObserver(size).observe($('wrap'));addEventListener('resize',size);
+
+$('board').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)play(+b.dataset.i,b)});
+$('stock').addEventListener('click',draw);
+$('undo').addEventListener('click',undo);
+$('new').addEventListener('click',newGame);
+$('again').addEventListener('click',newGame);
+$('hintB').addEventListener('click',()=>{hint=!hint;render()});
+$('snd').addEventListener('click',()=>{setSnd(!on);if(on)sfx.pick(1)});
+setSnd(on);
+addEventListener('keydown',e=>{
+  if(e.target.closest('summary'))return;
+  if(e.key==' '){e.preventDefault();draw()}
+  else if(e.key=='z'||e.key=='Z')undo();
+  else if(e.key=='t'||e.key=='T'){hint=!hint;render()}
+});
+
+const h=window.claude?.hot;
+h?.snapshot(()=>S);
+const start=d=>{if(!(d&&d.tab))d=loadSaved();if(d&&d.tab&&d.tab.length==28){S={...d,hist:d.hist||[]};if(S.done)deal()}else deal();size();render();showRec()};
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+</body>
+</html>
