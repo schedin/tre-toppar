@@ -168,7 +168,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <p>Rensa alla topparna. Tryck på ett uppvänt kort som är exakt ett steg högre eller lägre än kortet i slänghögen. Färg spelar ingen roll, och kung och ess hänger ihop.</p>
 <p>Ett kort vänds upp när båda korten som ligger över det är borta. Fastnar du drar du ett nytt kort från leken.</p>
 <p>Varje kort i en svit ger fler poäng än det förra (1, 2, 3 …). När du drar från leken börjar sviten om. Varje rensad topp ger 15 bonuspoäng, och hela bordet ger 30 till.</p>
-<p>Shuffle: en svit på 7 kort (10 med fyra toppar) ger en shuffle, och sedan en till vid dubbla längden. Du kan spara högst 2. En shuffle blandar om korten som ligger kvar i topparna. Sviten börjar om och det går inte att ångra bakåt förbi den.</p>
+<p>Shuffle: en svit på 6 kort (9 med fyra toppar) ger en shuffle, och sedan en till vid dubbla längden. Du kan spara högst 2. En shuffle blandar om korten som ligger kvar i topparna. Sviten börjar om och det går inte att ångra bakåt förbi den.</p>
 <p>Tangenter: mellanslag drar ett kort, Z ångrar, T visar tips, S blandar.</p>
 </details>
 </main>
@@ -188,7 +188,7 @@ function geo(n){
   document.documentElement.style.setProperty('--cols',3*P);
 }
 // Lägesnyckel: klassisk, oppna, fyra, fyra-oppna (äldre nycklar behålls för topplistan)
-const SHUF_MAX=2,shufT=()=>P==4?10:7;
+const SHUF_MAX=2,shufT=()=>P==4?9:6;
 const peaks=m=>m&&m.startsWith('fyra')?4:3;
 const isOpen=m=>!!m&&m.endsWith('oppna');
 const key=(p,o)=>p==4?(o?'fyra-oppna':'fyra'):(o?'oppna':'klassisk');
