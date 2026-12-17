@@ -1,0 +1,10 @@
+{"collections":{"scores":{
+ "fields":{
+  "name":{"type":"string","required":true,"minLength":1,"maxLength":20,"trim":true},
+  "score":{"type":"integer","required":true,"minimum":0,"maximum":5000},
+  "streak":{"type":"integer","required":true,"minimum":0,"maximum":52},
+  "won":{"type":"boolean","required":true}
+ },
+ "access":{"read":"public","insert":"public","update":"owner","delete":"owner"},
+ "rateLimit":"20/hour/ip"
+}}}

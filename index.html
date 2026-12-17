@@ -82,7 +82,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <div><div id="waste"></div><div class="lbl">Slänghögen</div></div>
 </div>
 <div id="toast"></div>
-<div id="end"><div><h2 id="endT"></h2><p id="endP"></p><button class="btn main" id="again">Ny giv</button></div></div>
+<div id="end"><div><h2 id="endT"></h2><p id="endP"></p><form id="sub"><input id="nm" maxlength="20" placeholder="Ditt namn" aria-label="Ditt namn till topplistan" autocomplete="nickname"><button class="btn" id="subB">Spara i topplistan</button></form><p id="subM" aria-live="polite"></p><button class="btn main" id="again">Ny giv</button></div></div>
 </section>
 
 <style>
@@ -95,6 +95,20 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 .info summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center}
 .info p{margin:.4em 0}
 .rec{text-align:center;font-size:14px;margin-top:6px}
+#sub{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}
+#sub[hidden]{display:none}
+#nm{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:var(--ink);font:inherit;width:11em}
+#subM{min-height:1.5em;font-size:14px}
+.top{position:relative;max-width:420px;margin:26px auto 0;padding:0 16px}
+.top h2{text-align:center;font-size:22px;margin:0 0 8px}
+.top ol{margin:0;padding:0;list-style:none;counter-reset:n}
+.top li{counter-increment:n;display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.1)}
+.top li::before{content:counter(n);width:1.6em;color:var(--mute);font-variant-numeric:tabular-nums}
+.top li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top li .w{color:var(--aur);font-size:13px}
+.top li b{font-variant-numeric:tabular-nums}
+.top li.me{background:rgba(255,92,154,.18);border-radius:8px}
+.top .m{text-align:center;color:var(--mute);font-size:14px}
 </style>
 <nav class="bar">
 <button class="btn main" id="new">Ny giv</button>
@@ -102,6 +116,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <button class="btn" id="hintB">Tips</button>
 <button class="btn" id="snd" aria-pressed="true">Ljud på</button>
 </nav>
+<section class="top" aria-labelledby="topH"><h2 id="topH">Topplista</h2><ol id="topL"></ol><p class="m" id="topM">Laddar…</p></section>
 <canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100"></canvas>
 <div class="rec" id="rec"></div>
 <details class="info"><summary>Så spelar du</summary>
@@ -257,8 +272,37 @@ function check(){
   $('endT').textContent=win?'Alla tre toppar rensade!':'Inga drag kvar';
   $('endP').textContent=win?`${S.score} poäng, längsta svit ${S.best}.`:`${left} kort kvar på bordet, ${S.score} poäng.`;
   setTimeout(()=>$('end').classList.add('on'),win?500:300);render();
+  prepSub();
   if(win){setTimeout(sfx.fan,350);setTimeout(()=>fireworks(5000),600)}
 }
+const API='./.herenow/data/scores';let myId=null;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+async function loadTop(){
+  try{
+    let all=[],cur='';
+    for(let i=0;i<5;i++){const r=await fetch(API+'?limit=100'+(cur?'&cursor='+encodeURIComponent(cur):''));if(!r.ok)throw r.status;const j=await r.json();all.push(...j.records);cur=j.nextCursor;if(!cur)break}
+    all.sort((a,b)=>b.data.score-a.data.score||b.data.streak-a.data.streak||a.createdAt.localeCompare(b.createdAt));
+    const top=all.slice(0,10);
+    $('topL').innerHTML=top.map(r=>`<li${r.id==myId?' class="me"':''}><span class="n">${esc(r.data.name)}</span>${r.data.won?'<span class="w" title="Vann given">★</span>':''}<b>${r.data.score|0}</b></li>`).join('');
+    $('topM').textContent=top.length?'':'Inga resultat än. Bli först!';
+  }catch(e){$('topM').textContent='Kunde inte ladda topplistan ('+e+').'}
+}
+function prepSub(){
+  const ok=S.score>0;$('sub').hidden=!ok;$('subM').textContent='';$('subB').disabled=false;
+  try{$('nm').value=localStorage.getItem('tretoppar-namn')||''}catch(e){}
+}
+$('sub').onsubmit=async e=>{
+  e.preventDefault();const name=$('nm').value.trim();
+  if(!name){$('subM').textContent='Skriv ett namn först.';$('nm').focus();return}
+  try{localStorage.setItem('tretoppar-namn',name)}catch(e){}
+  $('subB').disabled=true;$('subM').textContent='Sparar…';
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({name,score:S.score,streak:S.best,won:S.tab.every(c=>c<0)})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw `${r.status} ${j.code||''}`.trim();
+    myId=j.record.id;$('sub').hidden=true;$('subM').textContent='Sparat i topplistan!';loadTop();
+  }catch(err){$('subB').disabled=false;$('subM').textContent='Kunde inte spara ('+err+').'}
+};
 function newGame(){deal();hint=false;$('end').classList.remove('on');render()}
 
 function size(){
@@ -277,6 +321,7 @@ $('hintB').addEventListener('click',()=>{hint=!hint;render()});
 $('snd').addEventListener('click',()=>{setSnd(!on);if(on)sfx.pick(1)});
 setSnd(on);
 addEventListener('keydown',e=>{
+  if(e.target.closest('input'))return;
   if(e.target.closest('summary'))return;
   if(e.key==' '){e.preventDefault();draw()}
   else if(e.key=='z'||e.key=='Z')undo();
@@ -287,6 +332,7 @@ const h=window.claude?.hot;
 h?.snapshot(()=>S);
 const start=d=>{if(!(d&&d.tab))d=loadSaved();if(d&&d.tab&&d.tab.length==28){S={...d,hist:d.hist||[]};if(S.done)deal()}else deal();size();render();showRec()};
 h?.ready?h.ready(start):start(h?.data);
+loadTop();
 }
 </script>
 </body>
