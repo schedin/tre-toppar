@@ -99,16 +99,16 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 #sub[hidden]{display:none}
 #nm{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:var(--ink);font:inherit;width:11em}
 #subM{min-height:1.5em;font-size:14px}
-.top{position:relative;max-width:420px;margin:26px auto 0;padding:0 16px}
-.top h2{text-align:center;font-size:22px;margin:0 0 8px}
-.top ol{margin:0;padding:0;list-style:none;counter-reset:n}
-.top li{counter-increment:n;display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.1)}
-.top li::before{content:counter(n);width:1.6em;color:var(--mute);font-variant-numeric:tabular-nums}
-.top li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top li .w{color:var(--aur);font-size:13px}
-.top li b{font-variant-numeric:tabular-nums}
-.top li.me{background:rgba(255,92,154,.18);border-radius:8px}
-.top .m{text-align:center;color:var(--mute);font-size:14px}
+.lb{position:relative;max-width:420px;margin:26px auto 0;padding:0 16px}
+.lb h2{text-align:center;font-size:22px;margin:0 0 8px}
+.lb ol{margin:0;padding:0;list-style:none;counter-reset:n}
+.lb li{counter-increment:n;display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.1)}
+.lb li::before{content:counter(n);width:1.6em;color:var(--mute);font-variant-numeric:tabular-nums}
+.lb li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li .w{color:var(--aur);font-size:13px}
+.lb li b{font-variant-numeric:tabular-nums}
+.lb li.me{background:rgba(255,92,154,.18);border-radius:8px}
+.lb .m{text-align:center;color:var(--mute);font-size:14px}
 </style>
 <nav class="bar">
 <button class="btn main" id="new">Ny giv</button>
@@ -116,7 +116,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;lett
 <button class="btn" id="hintB">Tips</button>
 <button class="btn" id="snd" aria-pressed="true">Ljud på</button>
 </nav>
-<section class="top" aria-labelledby="topH"><h2 id="topH">Topplista</h2><ol id="topL"></ol><p class="m" id="topM">Laddar…</p></section>
+<section class="lb" aria-labelledby="topH"><h2 id="topH">Topplista</h2><ol id="topL"></ol><p class="m" id="topM">Laddar…</p></section>
 <canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100"></canvas>
 <div class="rec" id="rec"></div>
 <details class="info"><summary>Så spelar du</summary>
